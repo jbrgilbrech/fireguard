@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ node.name }} - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>{{ node.name }}</h2>
+    <div class="header-actions">
+        <form method="POST" action="{{ url_for('node_refresh', node_id=node.id) }}" class="inline">
+            <button type="submit" class="btn btn-primary">Refresh Status</button>
+        </form>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="card">
+        <h3>Node Details</h3>
+        <dl class="detail-list">
+            <dt>Endpoint</dt><dd><code>{{ node.endpoint }}</code></dd>
+            <dt>WG Address</dt><dd><code>{{ node.address }}</code></dd>
+            <dt>WG Port</dt><dd>{{ node.wg_port }}</dd>
+            <dt>Public Key</dt><dd><code class="break-all">{{ node.public_key }}</code></dd>
+            <dt>Status</dt>
+            <dd>
+                <span class="status-dot {% if node.status == 'online' %}dot-online{% else %}dot-offline{% endif %}"></span>
+                {{ node.status }}
+            </dd>
+            <dt>Type</dt><dd>{{ "Local" if node.is_local else "Remote" }}</dd>
+            <dt>Last Seen</dt><dd>{{ node.last_seen or "—" }}</dd>
+            <dt>Created</dt><dd>{{ node.created_at }}</dd>
+        </dl>
+    </div>
+
+    {% if not node.is_local %}
+    <div class="card">
+        <h3>SSH Access</h3>
+        <dl class="detail-list">
+            <dt>Host</dt><dd><code>{{ node.ssh_host }}</code></dd>
+            <dt>User</dt><dd>{{ node.ssh_user }}</dd>
+            <dt>Port</dt><dd>{{ node.ssh_port }}</dd>
+        </dl>
+    </div>
+    {% endif %}
+</div>
+
+<div class="section">
+    <h3>Clients on this Node ({{ clients|length }})</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td><a href="{{ url_for('client_detail', client_id=client.id) }}">{{ client.name }}</a></td>
+                    <td><code>{{ client.address }}</code></td>
+                    <td>
+                        <span class="status-badge {% if client.enabled %}status-online{% else %}status-offline{% endif %}">
+                            {{ "Enabled" if client.enabled else "Disabled" }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="empty">No clients assigned to this node.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

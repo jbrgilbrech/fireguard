@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Deploy Node - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>Deploy New WireGuard Node</h2>
+</div>
+
+<div class="card">
+    <p class="hint">Provide SSH access to a server and Fireguard will automatically install WireGuard and configure it as a new node in your network.</p>
+
+    <form method="POST" action="{{ url_for('node_deploy') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="name">Node Name</label>
+                <input type="text" id="name" name="name" placeholder="e.g. us-east-1" required>
+            </div>
+            <div class="form-group">
+                <label for="wg_port">WireGuard Port</label>
+                <input type="number" id="wg_port" name="wg_port" value="51820">
+            </div>
+        </div>
+
+        <h3>SSH Connection</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="ssh_host">SSH Host / IP</label>
+                <input type="text" id="ssh_host" name="ssh_host" placeholder="203.0.113.10" required>
+            </div>
+            <div class="form-group">
+                <label for="ssh_user">SSH User</label>
+                <input type="text" id="ssh_user" name="ssh_user" value="root">
+            </div>
+            <div class="form-group">
+                <label for="ssh_port">SSH Port</label>
+                <input type="number" id="ssh_port" name="ssh_port" value="22">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="ssh_password">SSH Password (leave empty for key auth)</label>
+            <input type="password" id="ssh_password" name="ssh_password" placeholder="Optional">
+        </div>
+
+        <div class="form-group">
+            <label for="ssh_key">SSH Private Key (paste contents)</label>
+            <textarea id="ssh_key" name="ssh_key" rows="6" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----"></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Deploy Node</button>
+            <a href="{{ url_for('nodes_list') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Clients - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>Client Profiles</h2>
+    <button class="btn btn-primary" onclick="document.getElementById('new-client-form').classList.toggle('hidden')">New Client</button>
+</div>
+
+<div id="new-client-form" class="card hidden">
+    <h3>Create New Client</h3>
+    <form method="POST" action="{{ url_for('clients_create') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="name">Client Name</label>
+                <input type="text" id="name" name="name" placeholder="e.g. laptop, phone" required>
+            </div>
+            <div class="form-group">
+                <label for="dns">DNS Servers</label>
+                <input type="text" id="dns" name="dns" value="1.1.1.1, 8.8.8.8">
+            </div>
+            <div class="form-group">
+                <label for="node_id">Node</label>
+                <select id="node_id" name="node_id">
+                    <option value="">Local (default)</option>
+                    {% for node in nodes %}
+                    <option value="{{ node.id }}">{{ node.name }} ({{ node.endpoint }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Create</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('new-client-form').classList.add('hidden')">Cancel</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Address</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+            <tr>
+                <td><a href="{{ url_for('client_detail', client_id=client.id) }}">{{ client.name }}</a></td>
+                <td><code>{{ client.address }}</code></td>
+                <td>
+                    <span class="status-badge {% if client.enabled %}status-online{% else %}status-offline{% endif %}">
+                        {{ "Enabled" if client.enabled else "Disabled" }}
+                    </span>
+                </td>
+                <td>{{ client.created_at }}</td>
+                <td class="actions">
+                    <a href="{{ url_for('client_detail', client_id=client.id) }}" class="btn btn-sm">View</a>
+                    <form method="POST" action="{{ url_for('client_delete', client_id=client.id) }}" class="inline" onsubmit="return confirm('Delete client {{ client.name }}?')">
+                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="empty">No clients yet. Create one above.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

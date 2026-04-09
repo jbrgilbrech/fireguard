@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>{{ client.name }}</h2>
+    <div class="header-actions">
+        <form method="POST" action="{{ url_for('client_toggle', client_id=client.id) }}" class="inline">
+            <button type="submit" class="btn {% if client.enabled %}btn-warning{% else %}btn-primary{% endif %}">
+                {{ "Disable" if client.enabled else "Enable" }}
+            </button>
+        </form>
+        <form method="POST" action="{{ url_for('client_delete', client_id=client.id) }}" class="inline" onsubmit="return confirm('Delete this client?')">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="card">
+        <h3>Details</h3>
+        <dl class="detail-list">
+            <dt>Address</dt><dd><code>{{ client.address }}</code></dd>
+            <dt>Public Key</dt><dd><code class="break-all">{{ client.public_key }}</code></dd>
+            <dt>DNS</dt><dd>{{ client.dns }}</dd>
+            <dt>Status</dt>
+            <dd>
+                <span class="status-badge {% if client.enabled %}status-online{% else %}status-offline{% endif %}">
+                    {{ "Enabled" if client.enabled else "Disabled" }}
+                </span>
+            </dd>
+            <dt>Created</dt><dd>{{ client.created_at }}</dd>
+        </dl>
+    </div>
+
+    <div class="card">
+        <h3>QR Code</h3>
+        {% if config_text %}
+        <div class="qr-container">
+            <img src="{{ url_for('client_qr', client_id=client.id) }}" alt="QR Code" class="qr-image">
+        </div>
+        {% else %}
+        <p class="empty">No node configured — cannot generate QR code.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if config_text %}
+<div class="card">
+    <div class="card-header">
+        <h3>Configuration</h3>
+        <div class="header-actions">
+            <button class="btn btn-sm" onclick="copyConfig()">Copy</button>
+            <a href="{{ url_for('client_config_download', client_id=client.id) }}" class="btn btn-sm btn-primary">Download .conf</a>
+        </div>
+    </div>
+    <pre class="config-block" id="config-text">{{ config_text }}</pre>
+</div>
+{% endif %}
+
+<script>
+function copyConfig() {
+    const text = document.getElementById('config-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+}
+</script>
+{% endblock %}

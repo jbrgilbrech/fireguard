@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>Dashboard</h2>
+    <span class="status-badge {% if status.running %}status-online{% else %}status-offline{% endif %}">
+        {{ "Online" if status.running else "Offline" }}
+    </span>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value" id="stat-clients">{{ clients|length }}</div>
+        <div class="stat-label">Total Clients</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="stat-active">{{ active_peers }}</div>
+        <div class="stat-label">Active Peers</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="stat-rx">{{ total_rx }}</div>
+        <div class="stat-label">Total Received</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="stat-tx">{{ total_tx }}</div>
+        <div class="stat-label">Total Sent</div>
+    </div>
+</div>
+
+<div class="section">
+    <h3>Connected Peers</h3>
+    <div class="table-wrap">
+        <table id="peers-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Last Handshake</th>
+                    <th>Received</th>
+                    <th>Sent</th>
+                    <th>Endpoint</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td><a href="{{ url_for('client_detail', client_id=client.id) }}">{{ client.name }}</a></td>
+                    <td><code>{{ client.address }}</code></td>
+                    <td>
+                        <span class="status-dot {% if client.connected %}dot-online{% else %}dot-offline{% endif %}"></span>
+                        {{ "Connected" if client.connected else "Idle" }}
+                    </td>
+                    <td>{{ client.latest_handshake }}</td>
+                    <td>{{ client.transfer_rx }}</td>
+                    <td>{{ client.transfer_tx }}</td>
+                    <td><code>{{ client.peer_endpoint or "—" }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="section">
+    <h3>Nodes ({{ nodes|length }})</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Endpoint</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for node in nodes %}
+                <tr>
+                    <td><a href="{{ url_for('node_detail', node_id=node.id) }}">{{ node.name }}</a></td>
+                    <td><code>{{ node.endpoint }}</code></td>
+                    <td><code>{{ node.address }}</code></td>
+                    <td>
+                        <span class="status-dot {% if node.status == 'online' %}dot-online{% else %}dot-offline{% endif %}"></span>
+                        {{ node.status }}
+                    </td>
+                    <td>{{ "Local" if node.is_local else "Remote" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

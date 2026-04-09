@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Nodes - Fireguard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>WireGuard Nodes</h2>
+    <a href="{{ url_for('node_deploy') }}" class="btn btn-primary">Deploy New Node</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Endpoint</th>
+                <th>WG Address</th>
+                <th>Port</th>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for node in nodes %}
+            <tr>
+                <td><a href="{{ url_for('node_detail', node_id=node.id) }}">{{ node.name }}</a></td>
+                <td><code>{{ node.endpoint }}</code></td>
+                <td><code>{{ node.address }}</code></td>
+                <td>{{ node.wg_port }}</td>
+                <td>
+                    <span class="status-dot {% if node.status == 'online' %}dot-online{% else %}dot-offline{% endif %}"></span>
+                    {{ node.status }}
+                </td>
+                <td>{{ "Local" if node.is_local else "Remote" }}</td>
+                <td>
+                    <a href="{{ url_for('node_detail', node_id=node.id) }}" class="btn btn-sm">Details</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="empty">No nodes configured. Deploy one to get started.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+[Unit]
+Description=Fireguard WireGuard Management UI
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fireguard
+Group=fireguard
+WorkingDirectory=/opt/fireguard
+ExecStart=/opt/fireguard/venv/bin/gunicorn \
+    --bind 0.0.0.0:5000 \
+    --workers 2 \
+    --access-logfile /var/log/fireguard/access.log \
+    --error-logfile /var/log/fireguard/error.log \
+    "fireguard.app:create_app()"
+Restart=on-failure
+RestartSec=5
+Environment=FIREGUARD_CONFIG=/etc/fireguard/fireguard.conf
+
+[Install]
+WantedBy=multi-user.target
