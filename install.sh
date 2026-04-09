@@ -39,6 +39,7 @@ if [[ ! -f /etc/os-release ]]; then
     exit 1
 fi
 
+# shellcheck source=/dev/null
 source /etc/os-release
 case "$ID" in
     ubuntu|debian) PKG_MGR="apt" ;;
@@ -162,6 +163,7 @@ EOF
     systemctl enable "wg-quick@$WG_INTERFACE"
 else
     warn "WireGuard config already exists, keeping /etc/wireguard/$WG_INTERFACE.conf"
+    # shellcheck disable=SC2034
     SERVER_PUBKEY=$(wg show "$WG_INTERFACE" public-key 2>/dev/null || echo "UNKNOWN")
     # Ensure it's running
     wg-quick up "$WG_INTERFACE" 2>/dev/null || true
