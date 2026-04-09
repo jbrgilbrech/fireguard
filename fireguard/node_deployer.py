@@ -1,12 +1,19 @@
 from __future__ import annotations
 
 import io
+
 import paramiko
 
 
 class NodeDeployer:
-    def __init__(self, ssh_host: str, ssh_user: str, ssh_port: int = 22,
-                 ssh_key: str | None = None, ssh_password: str | None = None):
+    def __init__(
+        self,
+        ssh_host: str,
+        ssh_user: str,
+        ssh_port: int = 22,
+        ssh_key: str | None = None,
+        ssh_password: str | None = None,
+    ):
         self.ssh_host = ssh_host
         self.ssh_user = ssh_user
         self.ssh_port = ssh_port
@@ -69,7 +76,10 @@ class NodeDeployer:
 
             # Install WireGuard
             if distro in ("ubuntu", "debian"):
-                self._exec("sudo apt-get update -qq && sudo apt-get install -y -qq wireguard wireguard-tools")
+                self._exec(
+                    "sudo apt-get update -qq"
+                    " && sudo apt-get install -y -qq wireguard wireguard-tools"
+                )
             elif distro in ("centos", "rocky", "almalinux", "fedora"):
                 self._exec("sudo dnf install -y wireguard-tools")
             else:
@@ -108,13 +118,15 @@ class NodeDeployer:
             for line in lines[1:]:
                 parts = line.split("\t")
                 if len(parts) >= 8:
-                    peers.append({
-                        "public_key": parts[0],
-                        "endpoint": parts[2] if parts[2] != "(none)" else None,
-                        "latest_handshake": int(parts[4]) if parts[4] != "0" else 0,
-                        "transfer_rx": int(parts[5]),
-                        "transfer_tx": int(parts[6]),
-                    })
+                    peers.append(
+                        {
+                            "public_key": parts[0],
+                            "endpoint": parts[2] if parts[2] != "(none)" else None,
+                            "latest_handshake": int(parts[4]) if parts[4] != "0" else 0,
+                            "transfer_rx": int(parts[5]),
+                            "transfer_tx": int(parts[6]),
+                        }
+                    )
             return {"running": True, "peers": peers}
         except Exception:
             return {"running": False, "peers": []}
@@ -127,7 +139,7 @@ class NodeDeployer:
             cmd = f"sudo wg set wg0 peer {public_key} allowed-ips {allowed_ips}"
             if preshared_key:
                 cmd += f" preshared-key <(echo '{preshared_key}')"
-                self._exec(f"bash -c \"{cmd}\"")
+                self._exec(f'bash -c "{cmd}"')
             else:
                 self._exec(cmd)
         finally:

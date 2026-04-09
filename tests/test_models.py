@@ -1,7 +1,5 @@
 import pytest
 
-from fireguard.models import Database
-
 
 def test_init_db(tmp_db):
     # Should not raise
@@ -26,8 +24,11 @@ def test_verify_user_not_found(tmp_db):
 
 def test_add_client(tmp_db):
     client = tmp_db.add_client(
-        name="laptop", private_key="privkey", public_key="pubkey",
-        preshared_key="psk", address="10.0.0.2/32",
+        name="laptop",
+        private_key="privkey",
+        public_key="pubkey",
+        preshared_key="psk",
+        address="10.0.0.2/32",
     )
     assert client["name"] == "laptop"
     assert client["address"] == "10.0.0.2/32"
@@ -59,8 +60,11 @@ def test_toggle_client(tmp_db):
 
 def test_add_node(tmp_db):
     node = tmp_db.add_node(
-        name="us-east", endpoint="1.2.3.4", public_key="nodepub",
-        address="10.0.0.1/24", is_local=1,
+        name="us-east",
+        endpoint="1.2.3.4",
+        public_key="nodepub",
+        address="10.0.0.1/24",
+        is_local=1,
     )
     assert node["name"] == "us-east"
     assert node["is_local"] == 1

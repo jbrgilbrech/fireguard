@@ -1,6 +1,6 @@
+import io
 import ipaddress
 import subprocess
-import io
 from typing import Optional
 
 
@@ -56,14 +56,14 @@ def allocate_node_address(pool_cidr: str, used_addresses: list[str]) -> str:
 
 def build_client_config(client: dict, server_node: dict) -> str:
     config = f"""[Interface]
-PrivateKey = {client['private_key']}
-Address = {client['address']}
-DNS = {client['dns']}
+PrivateKey = {client["private_key"]}
+Address = {client["address"]}
+DNS = {client["dns"]}
 
 [Peer]
-PublicKey = {server_node['public_key']}
-PresharedKey = {client['preshared_key']}
-Endpoint = {server_node['endpoint']}:{server_node['wg_port']}
+PublicKey = {server_node["public_key"]}
+PresharedKey = {client["preshared_key"]}
+Endpoint = {server_node["endpoint"]}:{server_node["wg_port"]}
 AllowedIPs = 0.0.0.0/0, ::/0
 PersistentKeepalive = 25
 """
@@ -77,8 +77,10 @@ def build_server_config(node: dict, clients: list[dict], listen_port: int = 5182
         f"Address = {node['address']}",
         f"ListenPort = {listen_port}",
         "SaveConfig = false",
-        "PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE",
-        "PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE",
+        "PostUp = iptables -A FORWARD -i %i -j ACCEPT;"
+        " iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE",
+        "PostDown = iptables -D FORWARD -i %i -j ACCEPT;"
+        " iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE",
         "",
     ]
     for client in clients:
@@ -99,19 +101,28 @@ def generate_qr_code(config_text: str) -> bytes:
     try:
         result = subprocess.run(
             ["qrencode", "-t", "PNG", "-o", "-"],
-            input=config_text.encode(), capture_output=True, check=True, timeout=10,
+            input=config_text.encode(),
+            capture_output=True,
+            check=True,
+            timeout=10,
         )
         return result.stdout
     except (FileNotFoundError, subprocess.CalledProcessError):
         import segno
+
         qr = segno.make(config_text)
         buf = io.BytesIO()
         qr.save(buf, kind="png", scale=6)
         return buf.getvalue()
 
 
-def sync_peer_add(helper_script: str, interface: str, public_key: str,
-                  preshared_key: Optional[str], allowed_ips: str):
+def sync_peer_add(
+    helper_script: str,
+    interface: str,
+    public_key: str,
+    preshared_key: Optional[str],
+    allowed_ips: str,
+):
     cmd = ["sudo", helper_script, "sync-peer", "add", interface, public_key, allowed_ips]
     if preshared_key:
         cmd.append(preshared_key)
@@ -145,16 +156,18 @@ def get_interface_status(helper_script: str, interface: str = "wg0") -> dict:
         parts = line.split("\t")
         if len(parts) >= 8:
             latest_handshake = int(parts[4]) if parts[4] != "0" else 0
-            peers.append({
-                "public_key": parts[0],
-                "preshared_key": parts[1] if parts[1] != "(none)" else None,
-                "endpoint": parts[2] if parts[2] != "(none)" else None,
-                "allowed_ips": parts[3],
-                "latest_handshake": latest_handshake,
-                "transfer_rx": int(parts[5]),
-                "transfer_tx": int(parts[6]),
-                "persistent_keepalive": parts[7] if parts[7] != "off" else None,
-            })
+            peers.append(
+                {
+                    "public_key": parts[0],
+                    "preshared_key": parts[1] if parts[1] != "(none)" else None,
+                    "endpoint": parts[2] if parts[2] != "(none)" else None,
+                    "allowed_ips": parts[3],
+                    "latest_handshake": latest_handshake,
+                    "transfer_rx": int(parts[5]),
+                    "transfer_tx": int(parts[6]),
+                    "persistent_keepalive": parts[7] if parts[7] != "off" else None,
+                }
+            )
 
     return {"running": True, "peers": peers}
 
@@ -171,6 +184,7 @@ def format_handshake(ts: int) -> str:
     if ts == 0:
         return "never"
     import time
+
     diff = int(time.time()) - ts
     if diff < 60:
         return f"{diff}s ago"

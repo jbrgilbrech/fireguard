@@ -1,6 +1,6 @@
 import configparser
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
@@ -25,8 +25,16 @@ class Config:
             parser = configparser.ConfigParser()
             parser.read(config_file)
             section = parser["fireguard"] if "fireguard" in parser else parser.defaults()
-            for key in ("SECRET_KEY", "DATABASE_PATH", "WG_CONFIG_DIR", "WG_INTERFACE",
-                        "LISTEN_HOST", "SERVER_ENDPOINT", "ADDRESS_POOL", "WG_HELPER_SCRIPT"):
+            for key in (
+                "SECRET_KEY",
+                "DATABASE_PATH",
+                "WG_CONFIG_DIR",
+                "WG_INTERFACE",
+                "LISTEN_HOST",
+                "SERVER_ENDPOINT",
+                "ADDRESS_POOL",
+                "WG_HELPER_SCRIPT",
+            ):
                 if key.lower() in section:
                     setattr(cfg, key, section[key.lower()])
             for key in ("LISTEN_PORT", "SERVER_PORT"):
@@ -60,10 +68,9 @@ class Config:
 
 def _detect_public_ip() -> str:
     import subprocess
+
     try:
-        result = subprocess.run(
-            ["hostname", "-I"], capture_output=True, text=True, timeout=5
-        )
+        result = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=5)
         if result.returncode == 0 and result.stdout.strip():
             return result.stdout.strip().split()[0]
     except (FileNotFoundError, subprocess.TimeoutExpired):

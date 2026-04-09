@@ -24,7 +24,11 @@ def test_login_invalid(client, app):
 def test_login_success(client, app):
     db = app.config["db"]
     db.create_user("admin", "pass123")
-    resp = client.post("/login", data={"username": "admin", "password": "pass123"}, follow_redirects=False)
+    resp = client.post(
+        "/login",
+        data={"username": "admin", "password": "pass123"},
+        follow_redirects=False,
+    )
     assert resp.status_code == 302
     assert "/" in resp.headers["Location"]
 

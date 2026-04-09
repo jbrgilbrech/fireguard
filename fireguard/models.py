@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import sqlite3
 import os
+import sqlite3
 import sys
 from datetime import datetime
 
@@ -75,27 +75,32 @@ class Database:
 
     def verify_user(self, username: str, password: str) -> dict | None:
         with self._connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM users WHERE username = ?", (username,)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
         if row and bcrypt.checkpw(password.encode(), row["password_hash"].encode()):
             return dict(row)
         return None
 
     # -- Clients --
 
-    def add_client(self, name: str, private_key: str, public_key: str,
-                   preshared_key: str, address: str, dns: str = "1.1.1.1, 8.8.8.8",
-                   node_id: int | None = None) -> dict:
+    def add_client(
+        self,
+        name: str,
+        private_key: str,
+        public_key: str,
+        preshared_key: str,
+        address: str,
+        dns: str = "1.1.1.1, 8.8.8.8",
+        node_id: int | None = None,
+    ) -> dict:
         with self._connect() as conn:
             cursor = conn.execute(
                 """INSERT INTO clients (name, private_key, public_key, preshared_key,
                    address, dns, node_id) VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 (name, private_key, public_key, preshared_key, address, dns, node_id),
             )
-            return dict(conn.execute(
-                "SELECT * FROM clients WHERE id = ?", (cursor.lastrowid,)
-            ).fetchone())
+            return dict(
+                conn.execute("SELECT * FROM clients WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            )
 
     def list_clients(self, node_id: int | None = None) -> list[dict]:
         with self._connect() as conn:
@@ -119,9 +124,7 @@ class Database:
                 return None
             new_state = 0 if row["enabled"] else 1
             conn.execute("UPDATE clients SET enabled = ? WHERE id = ?", (new_state, client_id))
-            return dict(conn.execute(
-                "SELECT * FROM clients WHERE id = ?", (client_id,)
-            ).fetchone())
+            return dict(conn.execute("SELECT * FROM clients WHERE id = ?", (client_id,)).fetchone())
 
     def delete_client(self, client_id: int) -> dict | None:
         with self._connect() as conn:
@@ -143,21 +146,40 @@ class Database:
 
     # -- Nodes --
 
-    def add_node(self, name: str, endpoint: str, public_key: str, address: str,
-                 wg_port: int = 51820, private_key_encrypted: str | None = None,
-                 ssh_host: str | None = None, ssh_user: str | None = None,
-                 ssh_port: int = 22, is_local: int = 0) -> dict:
+    def add_node(
+        self,
+        name: str,
+        endpoint: str,
+        public_key: str,
+        address: str,
+        wg_port: int = 51820,
+        private_key_encrypted: str | None = None,
+        ssh_host: str | None = None,
+        ssh_user: str | None = None,
+        ssh_port: int = 22,
+        is_local: int = 0,
+    ) -> dict:
         with self._connect() as conn:
             cursor = conn.execute(
                 """INSERT INTO nodes (name, endpoint, public_key, address, wg_port,
                    private_key_encrypted, ssh_host, ssh_user, ssh_port, is_local)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (name, endpoint, public_key, address, wg_port,
-                 private_key_encrypted, ssh_host, ssh_user, ssh_port, is_local),
+                (
+                    name,
+                    endpoint,
+                    public_key,
+                    address,
+                    wg_port,
+                    private_key_encrypted,
+                    ssh_host,
+                    ssh_user,
+                    ssh_port,
+                    is_local,
+                ),
             )
-            return dict(conn.execute(
-                "SELECT * FROM nodes WHERE id = ?", (cursor.lastrowid,)
-            ).fetchone())
+            return dict(
+                conn.execute("SELECT * FROM nodes WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            )
 
     def list_nodes(self) -> list[dict]:
         with self._connect() as conn:

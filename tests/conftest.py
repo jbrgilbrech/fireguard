@@ -1,5 +1,4 @@
 import os
-import tempfile
 from unittest.mock import patch
 
 import pytest
@@ -55,7 +54,5 @@ def auth_client(app, client):
 def mock_wg():
     """Mock all subprocess calls to wg commands."""
     with patch("fireguard.wg_manager._run") as mock_run:
-        mock_run.return_value = type("Result", (), {
-            "stdout": "", "stderr": "", "returncode": 0
-        })()
+        mock_run.return_value = type("Result", (), {"stdout": "", "stderr": "", "returncode": 0})()
         yield mock_run

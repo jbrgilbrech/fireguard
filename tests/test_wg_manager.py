@@ -1,4 +1,4 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 from fireguard import wg_manager
 
@@ -51,9 +51,27 @@ def test_build_server_config():
         "address": "10.0.0.1/24",
     }
     clients = [
-        {"name": "c1", "public_key": "PUB1", "preshared_key": "PSK1", "address": "10.0.0.2/32", "enabled": True},
-        {"name": "c2", "public_key": "PUB2", "preshared_key": None, "address": "10.0.0.3/32", "enabled": True},
-        {"name": "c3", "public_key": "PUB3", "preshared_key": "PSK3", "address": "10.0.0.4/32", "enabled": False},
+        {
+            "name": "c1",
+            "public_key": "PUB1",
+            "preshared_key": "PSK1",
+            "address": "10.0.0.2/32",
+            "enabled": True,
+        },
+        {
+            "name": "c2",
+            "public_key": "PUB2",
+            "preshared_key": None,
+            "address": "10.0.0.3/32",
+            "enabled": True,
+        },
+        {
+            "name": "c3",
+            "public_key": "PUB3",
+            "preshared_key": "PSK3",
+            "address": "10.0.0.4/32",
+            "enabled": False,
+        },
     ]
     config = wg_manager.build_server_config(node, clients)
     assert "NODE_PRIV" in config

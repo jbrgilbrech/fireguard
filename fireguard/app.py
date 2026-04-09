@@ -1,11 +1,19 @@
 from __future__ import annotations
 
 import functools
-import os
-import secrets
 
-from flask import (Flask, abort, flash, jsonify, redirect, render_template,
-                   request, send_file, session, url_for)
+from flask import (
+    Flask,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 
 from . import wg_manager
 from .config import Config
@@ -37,6 +45,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             if not session.get("user_id"):
                 return redirect(url_for("login"))
             return f(*args, **kwargs)
+
         return decorated
 
     @app.route("/login", methods=["GET", "POST"])
@@ -70,7 +79,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         for client in clients:
             peer = peer_map.get(client["public_key"], {})
             client["connected"] = bool(peer.get("latest_handshake", 0))
-            client["latest_handshake"] = wg_manager.format_handshake(peer.get("latest_handshake", 0))
+            handshake = peer.get("latest_handshake", 0)
+            client["latest_handshake"] = wg_manager.format_handshake(handshake)
             client["transfer_rx"] = wg_manager.format_bytes(peer.get("transfer_rx", 0))
             client["transfer_tx"] = wg_manager.format_bytes(peer.get("transfer_tx", 0))
             client["peer_endpoint"] = peer.get("endpoint")
@@ -80,12 +90,15 @@ def create_app(test_config: dict | None = None) -> Flask:
         total_tx = sum(p.get("transfer_tx", 0) for p in status.get("peers", []))
         active_peers = sum(1 for p in status.get("peers", []) if p.get("latest_handshake", 0) > 0)
 
-        return render_template("dashboard.html",
-                               clients=clients, nodes=nodes,
-                               status=status,
-                               total_rx=wg_manager.format_bytes(total_rx),
-                               total_tx=wg_manager.format_bytes(total_tx),
-                               active_peers=active_peers)
+        return render_template(
+            "dashboard.html",
+            clients=clients,
+            nodes=nodes,
+            status=status,
+            total_rx=wg_manager.format_bytes(total_rx),
+            total_tx=wg_manager.format_bytes(total_tx),
+            active_peers=active_peers,
+        )
 
     @app.route("/api/status")
     @login_required
@@ -97,26 +110,32 @@ def create_app(test_config: dict | None = None) -> Flask:
         result = []
         for client in clients:
             peer = peer_map.get(client["public_key"], {})
-            result.append({
-                "id": client["id"],
-                "name": client["name"],
-                "address": client["address"],
-                "connected": bool(peer.get("latest_handshake", 0)),
-                "latest_handshake": wg_manager.format_handshake(peer.get("latest_handshake", 0)),
-                "transfer_rx": wg_manager.format_bytes(peer.get("transfer_rx", 0)),
-                "transfer_tx": wg_manager.format_bytes(peer.get("transfer_tx", 0)),
-                "endpoint": peer.get("endpoint"),
-            })
+            result.append(
+                {
+                    "id": client["id"],
+                    "name": client["name"],
+                    "address": client["address"],
+                    "connected": bool(peer.get("latest_handshake", 0)),
+                    "latest_handshake": wg_manager.format_handshake(
+                        peer.get("latest_handshake", 0)
+                    ),
+                    "transfer_rx": wg_manager.format_bytes(peer.get("transfer_rx", 0)),
+                    "transfer_tx": wg_manager.format_bytes(peer.get("transfer_tx", 0)),
+                    "endpoint": peer.get("endpoint"),
+                }
+            )
         total_rx = sum(p.get("transfer_rx", 0) for p in status.get("peers", []))
         total_tx = sum(p.get("transfer_tx", 0) for p in status.get("peers", []))
-        return jsonify({
-            "running": status.get("running", False),
-            "active_peers": sum(1 for c in result if c["connected"]),
-            "total_clients": len(clients),
-            "total_rx": wg_manager.format_bytes(total_rx),
-            "total_tx": wg_manager.format_bytes(total_tx),
-            "clients": result,
-        })
+        return jsonify(
+            {
+                "running": status.get("running", False),
+                "active_peers": sum(1 for c in result if c["connected"]),
+                "total_clients": len(clients),
+                "total_rx": wg_manager.format_bytes(total_rx),
+                "total_tx": wg_manager.format_bytes(total_tx),
+                "clients": result,
+            }
+        )
 
     # --- Clients ---
 
@@ -147,8 +166,12 @@ def create_app(test_config: dict | None = None) -> Flask:
             address = wg_manager.allocate_address(cfg.ADDRESS_POOL, used)
 
             client = db.add_client(
-                name=name, private_key=private_key, public_key=public_key,
-                preshared_key=preshared_key, address=address, dns=dns,
+                name=name,
+                private_key=private_key,
+                public_key=public_key,
+                preshared_key=preshared_key,
+                address=address,
+                dns=dns,
                 node_id=node_id,
             )
 
@@ -157,12 +180,16 @@ def create_app(test_config: dict | None = None) -> Flask:
                 target_node = db.get_node(node_id) if node_id else db.get_local_node()
                 if target_node and target_node.get("is_local"):
                     wg_manager.sync_peer_add(
-                        cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE,
-                        public_key, preshared_key, address,
+                        cfg.WG_HELPER_SCRIPT,
+                        cfg.WG_INTERFACE,
+                        public_key,
+                        preshared_key,
+                        address,
                     )
                 elif target_node and target_node.get("ssh_host"):
                     deployer = NodeDeployer(
-                        target_node["ssh_host"], target_node["ssh_user"],
+                        target_node["ssh_host"],
+                        target_node["ssh_user"],
                         target_node.get("ssh_port", 22),
                     )
                     deployer.add_peer(public_key, preshared_key, address)
@@ -185,8 +212,9 @@ def create_app(test_config: dict | None = None) -> Flask:
         config_text = ""
         if node:
             config_text = wg_manager.build_client_config(client, node)
-        return render_template("client_detail.html", client=client, node=node,
-                               config_text=config_text)
+        return render_template(
+            "client_detail.html", client=client, node=node, config_text=config_text
+        )
 
     @app.route("/clients/<int:client_id>/config")
     @login_required
@@ -199,9 +227,11 @@ def create_app(test_config: dict | None = None) -> Flask:
             abort(500)
         config_text = wg_manager.build_client_config(client, node)
         import io
+
         buf = io.BytesIO(config_text.encode())
-        return send_file(buf, mimetype="text/plain", as_attachment=True,
-                         download_name=f"{client['name']}.conf")
+        return send_file(
+            buf, mimetype="text/plain", as_attachment=True, download_name=f"{client['name']}.conf"
+        )
 
     @app.route("/clients/<int:client_id>/qr")
     @login_required
@@ -215,6 +245,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         config_text = wg_manager.build_client_config(client, node)
         png_data = wg_manager.generate_qr_code(config_text)
         import io
+
         return send_file(io.BytesIO(png_data), mimetype="image/png")
 
     @app.route("/clients/<int:client_id>/toggle", methods=["POST"])
@@ -227,16 +258,22 @@ def create_app(test_config: dict | None = None) -> Flask:
         try:
             if client["enabled"]:
                 wg_manager.sync_peer_add(
-                    cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE,
-                    client["public_key"], client.get("preshared_key"), client["address"],
+                    cfg.WG_HELPER_SCRIPT,
+                    cfg.WG_INTERFACE,
+                    client["public_key"],
+                    client.get("preshared_key"),
+                    client["address"],
                 )
             else:
                 wg_manager.sync_peer_remove(
-                    cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE, client["public_key"],
+                    cfg.WG_HELPER_SCRIPT,
+                    cfg.WG_INTERFACE,
+                    client["public_key"],
                 )
         except Exception as e:
             flash(f"Toggle saved but WireGuard sync failed: {e}", "warning")
-        flash(f"Client '{client['name']}' {'enabled' if client['enabled'] else 'disabled'}", "success")
+        status = "enabled" if client["enabled"] else "disabled"
+        flash(f"Client '{client['name']}' {status}", "success")
         return redirect(url_for("client_detail", client_id=client_id))
 
     @app.route("/clients/<int:client_id>/delete", methods=["POST"])
@@ -248,7 +285,9 @@ def create_app(test_config: dict | None = None) -> Flask:
             abort(404)
         try:
             wg_manager.sync_peer_remove(
-                cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE, client["public_key"],
+                cfg.WG_HELPER_SCRIPT,
+                cfg.WG_INTERFACE,
+                client["public_key"],
             )
         except Exception:
             pass
@@ -294,32 +333,38 @@ def create_app(test_config: dict | None = None) -> Flask:
                     f"Address = {address}",
                     f"ListenPort = {wg_port}",
                     "SaveConfig = false",
-                    "PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE",
-                    "PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE",
+                    "PostUp = iptables -A FORWARD -i %i -j ACCEPT;"
+                    " iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE",
+                    "PostDown = iptables -D FORWARD -i %i -j ACCEPT;"
+                    " iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE",
                     "",
                 ]
 
                 # If there's a local node, add it as a peer on the new node
                 if local_node:
-                    node_config_lines.extend([
-                        "# Hub node",
-                        "[Peer]",
-                        f"PublicKey = {local_node['public_key']}",
-                        f"Endpoint = {local_node['endpoint']}:{local_node['wg_port']}",
-                        f"AllowedIPs = {cfg.ADDRESS_POOL}",
-                        "PersistentKeepalive = 25",
-                        "",
-                    ])
+                    node_config_lines.extend(
+                        [
+                            "# Hub node",
+                            "[Peer]",
+                            f"PublicKey = {local_node['public_key']}",
+                            f"Endpoint = {local_node['endpoint']}:{local_node['wg_port']}",
+                            f"AllowedIPs = {cfg.ADDRESS_POOL}",
+                            "PersistentKeepalive = 25",
+                            "",
+                        ]
+                    )
 
                 wg_config = "\n".join(node_config_lines)
 
                 deployer = NodeDeployer(ssh_host, ssh_user, ssh_port, ssh_key, ssh_password)
-                result = deployer.deploy(wg_config, name)
+                deployer.deploy(wg_config, name)
 
                 # Encrypt private key before storing
-                from cryptography.fernet import Fernet
                 import base64
                 import hashlib
+
+                from cryptography.fernet import Fernet
+
                 fernet_key = base64.urlsafe_b64encode(
                     hashlib.sha256(cfg.SECRET_KEY.encode()).digest()
                 )
@@ -327,10 +372,15 @@ def create_app(test_config: dict | None = None) -> Flask:
                 encrypted_pk = fernet.encrypt(private_key.encode()).decode()
 
                 node = db.add_node(
-                    name=name, endpoint=ssh_host, public_key=public_key,
-                    address=address, wg_port=wg_port,
+                    name=name,
+                    endpoint=ssh_host,
+                    public_key=public_key,
+                    address=address,
+                    wg_port=wg_port,
                     private_key_encrypted=encrypted_pk,
-                    ssh_host=ssh_host, ssh_user=ssh_user, ssh_port=ssh_port,
+                    ssh_host=ssh_host,
+                    ssh_user=ssh_user,
+                    ssh_port=ssh_port,
                 )
                 db.update_node_status(node["id"], "online")
 
@@ -338,8 +388,10 @@ def create_app(test_config: dict | None = None) -> Flask:
                 if local_node:
                     try:
                         wg_manager.sync_peer_add(
-                            cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE,
-                            public_key, None,
+                            cfg.WG_HELPER_SCRIPT,
+                            cfg.WG_INTERFACE,
+                            public_key,
+                            None,
                             address.split("/")[0] + "/32",
                         )
                     except Exception as e:
@@ -374,8 +426,9 @@ def create_app(test_config: dict | None = None) -> Flask:
                 status = wg_manager.get_interface_status(cfg.WG_HELPER_SCRIPT, cfg.WG_INTERFACE)
                 db.update_node_status(node_id, "online" if status["running"] else "offline")
             elif node.get("ssh_host"):
-                deployer = NodeDeployer(node["ssh_host"], node["ssh_user"],
-                                        node.get("ssh_port", 22))
+                deployer = NodeDeployer(
+                    node["ssh_host"], node["ssh_user"], node.get("ssh_port", 22)
+                )
                 status = deployer.get_status()
                 db.update_node_status(node_id, "online" if status["running"] else "offline")
             flash("Node status refreshed", "success")
